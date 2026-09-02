@@ -484,7 +484,8 @@ int load_char(const char *name, struct char_data *ch)
       case 'Q':
 	     if (!strcmp(tag, "Qstp"))  GET_QUESTPOINTS(ch)     = atoi(line);
        else if (!strcmp(tag, "Qpnt")) GET_QUESTPOINTS(ch) = atoi(line); /* Backward compatibility */
-       else if (!strcmp(tag, "Qcur")) GET_QUEST(ch) = atoi(line);
+       else if (!strcmp(tag, "Qcur")) { int qv = atoi(line);
+		GET_QUEST(ch) = IS_NIL_VNUM(qv) ? NOTHING : qv; }
        else if (!strcmp(tag, "Qcnt")) GET_QUEST_COUNTER(ch) = atoi(line);
        else if (!strcmp(tag, "Qest")) load_quests(fl, ch);
         break;
@@ -1036,6 +1037,10 @@ void load_quests(FILE *fl, struct char_data *ch)
   do {
     get_line(fl, line, sizeof(line));
     sscanf(line, "%d", &num);
+    /* The list ends on the nil sentinel: -1, or the 65535 a 16-bit build
+     * wrote.  Either way that is not a quest. */
+    if (IS_NIL_VNUM(num))
+      num = NOTHING;
     if (num != NOTHING)
       add_completed_quest(ch, num);
   } while (num != NOTHING);
