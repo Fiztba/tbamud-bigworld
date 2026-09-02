@@ -1,9 +1,10 @@
 # Large world support
 
-This tree is tbaMUD with one deliberate difference: the virtual and real number
-types are 32 bits wide instead of 16.  Everything else — the stock world, the
-build, OLC, the scripts, the player file format — is the tbaMUD you already
-know.
+This tree is tbaMUD with two deliberate differences.  The virtual and real
+number types are 32 bits wide instead of 16, and OLC permissions no longer
+reserve zone numbers to stand for the social and help editors, since a world
+this size can hold those zones.  Everything else — the stock world, the build,
+the editors, the scripts — is the tbaMUD you already know.
 
 ## What the limit used to be
 
@@ -44,7 +45,8 @@ cost more, but the per-record overhead is the same few bytes.
 
 **World files load unchanged.**  `.wld`, `.mob`, `.obj`, `.zon`, `.shp`, `.trg`
 and `.qst` are text and were always read as signed decimal.  The stock world in
-`lib/` is byte-for-byte the tbaMUD one.
+`lib/` is the tbaMUD one; the only file under `lib/` that differs is
+`text/help/help.hlp`, for the OLC permission change described below.
 
 **Player files and rent files load unchanged.**  These are ASCII.  A build with
 a 16-bit index type wrote the nil sentinel into them as `65535`, so readers here
@@ -71,6 +73,45 @@ end on `#99999` instead of `$`.  The loader used to stop there; it now treats
 99999 as an ordinary vnum, tries to read a record, and exits with a format error
 naming the file.  Terminate world files with `$`, which is and always was the
 documented marker.  No stock world file ends on `#99999`.
+
+## OLC permissions
+
+Oasis used to keep a builder's permission in one number, the zone they may
+edit, and reserved three zone numbers to mean something else: 999 for the
+social editor, 888 for the help editor and 666 for everything.  That worked
+because no 16-bit world could hold a zone above 655.  This one can, so the two
+ideas are stored separately:
+
+* `GET_OLC_ZONE(ch)` is the zone the builder may edit, or `NOWHERE`.
+* `GET_OLC_GRANTS(ch)` holds the editors granted outside any zone, as the bits
+  `AEDIT_PERMISSION`, `HEDIT_PERMISSION` and `ALL_PERMISSION`.  The names are
+  the ones Oasis has always used; only their values and their home changed.
+
+`can_edit_zone()` now takes only a real zone.  The two editors that are not
+tied to a zone ask `can_use_editor()` instead, with the bit they need.  The
+save list keys socials and help files on `NOWHERE`, since they belong to no
+zone.
+
+`set <player> olc` takes any mix of a zone number and grant names, applied in
+order: a number sets the zone, a grant name adds that grant, `off` clears
+everything.
+
+```
+set bob olc 30            zone 30
+set bob olc 30 hedit      zone 30 and the help editor
+set bob olc aedit         adds the social editor to whatever bob has
+set bob olc all           every zone and every editor
+set bob olc off           nothing
+```
+
+`stat` shows the same thing back: `OLC[30 aedit hedit]`, `OLC[All]`,
+`OLC[OFF]`.
+
+In the player file the zone is the `OlcZ` tag and the grants are the `OlcG`
+tag, as names.  The old `Olc` tag is still read: 999, 888 and 666 become the
+matching grant, anything else becomes the zone.  That is unambiguous because
+no file written by a 16-bit build can hold a real zone at those numbers.  The
+file is written back in the new form on the next save.
 
 ## If you want to check it yourself
 

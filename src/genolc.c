@@ -215,9 +215,10 @@ int add_to_save_list(zone_vnum zone, int type)
   if (type == SL_CFG)
     return FALSE;
 
-  rznum = real_zone(zone);
-  if (rznum == NOWHERE || rznum > top_of_zone_table) {
-    if (zone != AEDIT_PERMISSION && zone != HEDIT_PERMISSION) {
+  /* Socials and help files belong to no zone and are keyed on NOWHERE. */
+  if (type != SL_ACT && type != SL_HLP) {
+    rznum = real_zone(zone);
+    if (rznum == NOWHERE || rznum > top_of_zone_table) {
       log("SYSERR: add_to_save_list: Invalid zone number passed. (%d => %d, 0-%d)", zone, rznum, top_of_zone_table);
       return FALSE;
     }
@@ -266,10 +267,12 @@ ACMD(do_show_save_list)
 
     send_to_char(ch, "The following files need saving:\r\n");
     for (item = save_list; item; item = item->next) {
-      if (item->type != SL_CFG)
-        send_to_char(ch, " - %s data for zone %d.\r\n", save_types[item->type].message, item->zone);
-      else
+      if (item->type == SL_CFG)
         send_to_char(ch, " - Game configuration data.\r\n");
+      else if (item->type == SL_ACT || item->type == SL_HLP)
+        send_to_char(ch, " - %s data.\r\n", save_types[item->type].message);
+      else
+        send_to_char(ch, " - %s data for zone %d.\r\n", save_types[item->type].message, item->zone);
     }
   }
 }

@@ -14,6 +14,7 @@
 #include "db.h"
 #include "shop.h"
 #include "genolc.h"
+#include "constants.h"
 #include "genmob.h"
 #include "genshp.h"
 #include "genzon.h"
@@ -275,16 +276,10 @@ int can_edit_zone(struct char_data *ch, zone_rnum rnum)
     return FALSE;
 
   /* If zone is flagged NOBUILD, then No-one can edit it (use zunlock to open it) */
-  if (rnum != HEDIT_PERMISSION && rnum != AEDIT_PERMISSION && ZONE_FLAGGED(rnum, ZONE_NOBUILD) )
+  if (ZONE_FLAGGED(rnum, ZONE_NOBUILD))
     return FALSE;
 
-  if (GET_OLC_ZONE(ch) == ALL_PERMISSION)
-    return TRUE;
-
-  if (GET_OLC_ZONE(ch) == HEDIT_PERMISSION && rnum == HEDIT_PERMISSION)
-    return TRUE;
-
-  if (GET_OLC_ZONE(ch) == AEDIT_PERMISSION && rnum == AEDIT_PERMISSION)
+  if (OLC_GRANTED(ch, ALL_PERMISSION))
     return TRUE;
 
   /* always access if ch is high enough level */
@@ -292,9 +287,8 @@ int can_edit_zone(struct char_data *ch, zone_rnum rnum)
     return (TRUE);
 
   /* always access if a player helped build the zone in the first place */
-  if (rnum != HEDIT_PERMISSION && rnum != AEDIT_PERMISSION)
-    if (is_name(GET_NAME(ch), zone_table[rnum].builders))
-      return (TRUE);
+  if (is_name(GET_NAME(ch), zone_table[rnum].builders))
+    return (TRUE);
 
   /* no access if you haven't been assigned a zone */
   if (GET_OLC_ZONE(ch) == NOWHERE) {
@@ -310,6 +304,44 @@ int can_edit_zone(struct char_data *ch, zone_rnum rnum)
     return TRUE;
 
   return (FALSE);
+}
+
+/* Checks to see if a builder can use an editor that is not tied to a zone:
+ * aedit and hedit.  Grant is that editor's _PERMISSION bit.  Returns TRUE if
+ * the builder has access, otherwise FALSE. */
+int can_use_editor(struct char_data *ch, int grant)
+{
+  if (!ch->desc || IS_NPC(ch))
+    return FALSE;
+
+  if (OLC_GRANTED(ch, ALL_PERMISSION) || OLC_GRANTED(ch, grant))
+    return TRUE;
+
+  /* always access if ch is high enough level */
+  return GET_LEVEL(ch) >= LVL_GRGOD;
+}
+
+/* Describes ch's OLC permissions in the form stat and set use: "OFF", "All",
+ * "30", "30 aedit hedit" or "hedit".  Returns buf. */
+char *olc_permission_string(struct char_data *ch, char *buf, size_t len)
+{
+  size_t used = 0;
+  int i;
+
+  *buf = '\0';
+  if (OLC_GRANTED(ch, ALL_PERMISSION))
+    return strncpy(buf, "All", len);
+
+  if (GET_OLC_ZONE(ch) != NOWHERE)
+    used += snprintf(buf, len, "%d", GET_OLC_ZONE(ch));
+
+  for (i = 0; i < NUM_OLC_GRANTS && used < len; i++)
+    if (OLC_GRANTED(ch, 1 << i))
+      used += snprintf(buf + used, len - used, "%s%s", used ? " " : "", olc_grant_bits[i]);
+
+  if (!*buf)
+    strncpy(buf, "OFF", len);
+  return buf;
 }
 
 void send_cannot_edit(struct char_data *ch, zone_vnum zone)

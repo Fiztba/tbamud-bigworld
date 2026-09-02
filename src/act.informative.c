@@ -28,6 +28,7 @@
 #include "modify.h"
 #include "asciimap.h"
 #include "quest.h"
+#include "oasis.h"
 
 /* prototypes of local functions */
 /* do_diagnose utility functions */
@@ -856,6 +857,7 @@ ACMD(do_gold)
 ACMD(do_score)
 {
   struct time_info_data playing_time;
+  char olcbuf[MAX_INPUT_LENGTH];
 
   if (IS_NPC(ch))
     return;
@@ -1005,8 +1007,8 @@ ACMD(do_score)
     else
       send_to_char(ch, "%sPOOFOUT: %s%s disappears in a puff of smoke.%s\r\n", QYEL, QCYN, GET_NAME(ch), QNRM);
 
-    send_to_char(ch, "Your current zone: %s%d%s\r\n", CCCYN(ch, C_NRM), GET_OLC_ZONE(ch),
- CCNRM(ch, C_NRM));
+    send_to_char(ch, "Your OLC permission: %s%s%s\r\n", CCCYN(ch, C_NRM),
+                 olc_permission_string(ch, olcbuf, sizeof(olcbuf)), CCNRM(ch, C_NRM));
   }
 }
 

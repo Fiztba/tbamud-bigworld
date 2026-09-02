@@ -22,6 +22,8 @@
 #include "config.h" /* for pclean_criteria[] */
 #include "dg_scripts.h" /* To enable saving of player variables to disk */
 #include "quest.h"
+#include "oasis.h"
+#include "constants.h"
 
 #define LOAD_HIT	0
 #define LOAD_MANA	1
@@ -41,6 +43,34 @@ static void load_quests(FILE *fl, struct char_data *ch);
 static void load_HMVS(struct char_data *ch, const char *line, int mode);
 static void write_aliases_ascii(FILE *file, struct char_data *ch);
 static void read_aliases_ascii(FILE *file, struct char_data *ch, int count);
+static int parse_olc_grants(const char *line);
+static void load_legacy_olc(struct char_data *ch, int value);
+
+/* OlcG holds grant names as written by sprintbit(): "aedit hedit ". */
+static int parse_olc_grants(const char *line)
+{
+  char word[MAX_INPUT_LENGTH];
+  int grants = 0, bit;
+
+  for (line = one_argument((char *)line, word); *word; line = one_argument((char *)line, word))
+    if ((bit = search_block(word, olc_grant_bits, TRUE)) != -1)
+      grants |= (1 << bit);
+
+  return grants;
+}
+
+/* The Olc tag of player files written before grants were split from the
+ * zone.  Those builds reserved three zone numbers, none of which a world of
+ * their size could hold, to mean aedit, hedit and everything. */
+static void load_legacy_olc(struct char_data *ch, int value)
+{
+  switch (value) {
+    case 999: GET_OLC_GRANTS(ch) |= AEDIT_PERMISSION; break;
+    case 888: GET_OLC_GRANTS(ch) |= HEDIT_PERMISSION; break;
+    case 666: GET_OLC_GRANTS(ch) |= ALL_PERMISSION;   break;
+    default:  GET_OLC_ZONE(ch) = value < 0 ? NOWHERE : (zone_vnum)value;
+  }
+}
 
 /* New version to build player index for ASCII Player Files. Generate index
  * table for the player file. */
@@ -296,6 +326,7 @@ int load_char(const char *name, struct char_data *ch)
     GET_MOVE(ch) = PFDEF_MOVE;
     GET_MAX_MOVE(ch) = PFDEF_MAXMOVE;
     GET_OLC_ZONE(ch) = PFDEF_OLC;
+    GET_OLC_GRANTS(ch) = PFDEF_OLCGRANTS;
     GET_PAGE_LENGTH(ch) = PFDEF_PAGELENGTH;
     GET_SCREEN_WIDTH(ch) = PFDEF_SCREENWIDTH;
     GET_ALIASES(ch) = NULL;
@@ -421,7 +452,9 @@ int load_char(const char *name, struct char_data *ch)
 	break;
 
       case 'O':
-       if (!strcmp(tag, "Olc "))  GET_OLC_ZONE(ch) = atoi(line);
+       if      (!strcmp(tag, "OlcZ"))  GET_OLC_ZONE(ch) = atoidx(line);
+       else if (!strcmp(tag, "OlcG"))  GET_OLC_GRANTS(ch) = parse_olc_grants(line);
+       else if (!strcmp(tag, "Olc "))  load_legacy_olc(ch, atoi(line));
   break;
 
       case 'P':
@@ -747,7 +780,11 @@ void save_char(struct char_data * ch)
   if (GET_EXP(ch)	   != PFDEF_EXP)	fprintf(fl, "Exp : %d\n", GET_EXP(ch));
   if (GET_HITROLL(ch)	   != PFDEF_HITROLL)	fprintf(fl, "Hrol: %d\n", GET_HITROLL(ch));
   if (GET_DAMROLL(ch)	   != PFDEF_DAMROLL)	fprintf(fl, "Drol: %d\n", GET_DAMROLL(ch));
-  if (GET_OLC_ZONE(ch)     != PFDEF_OLC)        fprintf(fl, "Olc : %d\n", GET_OLC_ZONE(ch));
+  if (GET_OLC_ZONE(ch)     != PFDEF_OLC)        fprintf(fl, "OlcZ: %d\n", GET_OLC_ZONE(ch));
+  if (GET_OLC_GRANTS(ch)   != PFDEF_OLCGRANTS) {
+    sprintbit(GET_OLC_GRANTS(ch), olc_grant_bits, bits, sizeof(bits));
+    fprintf(fl, "OlcG: %s\n", bits);
+  }
   if (GET_PAGE_LENGTH(ch)  != PFDEF_PAGELENGTH) fprintf(fl, "Page: %d\n", GET_PAGE_LENGTH(ch));
   if (GET_SCREEN_WIDTH(ch) != PFDEF_SCREENWIDTH) fprintf(fl, "ScrW: %d\n", GET_SCREEN_WIDTH(ch));
   if (GET_QUESTPOINTS(ch)  != PFDEF_QUESTPOINTS) fprintf(fl, "Qstp: %d\n", GET_QUESTPOINTS(ch));

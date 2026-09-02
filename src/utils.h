@@ -592,9 +592,12 @@ do                                                              \
 #define POOFIN(ch)		CHECK_PLAYER_SPECIAL((ch), ((ch)->player_specials->poofin))
 /** The poofout string for the ch. */
 #define POOFOUT(ch)		CHECK_PLAYER_SPECIAL((ch), ((ch)->player_specials->poofout))
-/** The OLC zoon permission for ch.
- * @deprecated Currently unused? */
+/** The zone ch has been assigned to build in, or NOWHERE. */
 #define GET_OLC_ZONE(ch)	CHECK_PLAYER_SPECIAL((ch), ((ch)->player_specials->saved.olc_zone))
+/** The OLC_GRANT_ bits ch holds. */
+#define GET_OLC_GRANTS(ch)	CHECK_PLAYER_SPECIAL((ch), ((ch)->player_specials->saved.olc_grants))
+/** Whether ch holds a particular OLC_GRANT_ bit. */
+#define OLC_GRANTED(ch, grant)	(IS_SET(GET_OLC_GRANTS(ch), (grant)))
 /** Currently unused?
  * @deprecated Currently unused? */
 #define GET_LAST_OLC_TARG(ch)	CHECK_PLAYER_SPECIAL((ch), ((ch)->player_specials->last_olc_targ))

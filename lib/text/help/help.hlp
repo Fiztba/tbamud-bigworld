@@ -404,8 +404,9 @@ AEDIT-MENU ACTION-EDITOR ACREATE SOCIAL-EDITOR
 Syntax: aedit <action>
 
    Aedit is an online action (social) editor that allows you to create socials 
-on the fly. Anyone can add new socials just ask a Great God or above to set your
-OLC to 999 and explain how it works. Use astat to see examples.
+on the fly. Anyone can add new socials just ask a Great God or above to grant
+you aedit ("set <name> olc aedit") and explain how it works. Use astat to see
+examples.
 
 Here is the much coveted list of $ codes applicable to socials:
 
@@ -3802,7 +3803,8 @@ HEDIT HELP-EDITOR
 
 Usage: hedit <keyword>
 
-This command allows online editing of help files. Hedit OLC permission is 888.
+This command allows online editing of help files. Access is granted with
+"set <name> olc hedit".
 When editing a help file entry the first line must list all keywords. Do not
 use /fi in hedit. Also, when editing an existing entry make sure to modify the
 first keyword or it will not be saved.
@@ -6500,8 +6502,17 @@ LVL_BUILDER, or LVL_GOD.  A few commands are restricted to the implementor.
 
 A player can always edit a zone and its contents if their name is in the
 zone builders list (see ZEDIT for more information).  Finally, a player
-may be granted OLC rights to a specific zone by means of the "set" command,
-using "set <player> olc <zone>".
+may be granted OLC rights by means of the "set" command:
+
+   set <player> olc <zone>     the zone the player may edit
+   set <player> olc aedit      the social editor (see AEDIT)
+   set <player> olc hedit      the help editor (see HEDIT)
+   set <player> olc all        every zone and every editor
+   set <player> olc off        no OLC rights at all
+
+The forms combine, so "set <player> olc 30 hedit" gives zone 30 and the
+help editor together.  Each grant adds to what the player already has;
+"off" is the way to take rights away.
 
 The implementor has unfettered access to all Oasis commands.
 #31

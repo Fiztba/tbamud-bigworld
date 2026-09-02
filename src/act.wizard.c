@@ -842,16 +842,10 @@ static void do_stat_character(struct char_data *ch, struct char_data *k)
 	    wis_app[GET_WIS(k)].bonus);
     /* Display OLC zone for immorts. */
     if (GET_LEVEL(k) >= LVL_BUILDER) {
-      if (GET_OLC_ZONE(k)==AEDIT_PERMISSION)
-        send_to_char(ch, ", OLC[%sAedit%s]", CCCYN(ch, C_NRM), CCNRM(ch, C_NRM));
-      else if (GET_OLC_ZONE(k)==HEDIT_PERMISSION)
-        send_to_char(ch, ", OLC[%sHedit%s]", CCCYN(ch, C_NRM), CCNRM(ch, C_NRM));
-      else if (GET_OLC_ZONE(k) == ALL_PERMISSION)
-        send_to_char(ch, ", OLC[%sAll%s]", CCCYN(ch, C_NRM), CCNRM(ch, C_NRM));
-      else if (GET_OLC_ZONE(k)==NOWHERE)
-        send_to_char(ch, ", OLC[%sOFF%s]", CCCYN(ch, C_NRM), CCNRM(ch, C_NRM));
-      else
-        send_to_char(ch, ", OLC[%s%d%s]", CCCYN(ch, C_NRM), GET_OLC_ZONE(k), CCNRM(ch, C_NRM));
+      char olcbuf[MAX_INPUT_LENGTH];
+
+      send_to_char(ch, ", OLC[%s%s%s]", CCCYN(ch, C_NRM),
+                   olc_permission_string(k, olcbuf, sizeof(olcbuf)), CCNRM(ch, C_NRM));
     }
     send_to_char(ch, "\r\n");
   }
@@ -1597,6 +1591,7 @@ ACMD(do_advance)
         for (i = 1; i <= MAX_SKILLS; i++)
           SET_SKILL(victim, i, 100);
    GET_OLC_ZONE(victim) = NOWHERE;
+   GET_OLC_GRANTS(victim) = 0;
    GET_COND(victim, HUNGER) = -1;
    GET_COND(victim, THIRST) = -1;
    GET_COND(victim, DRUNK)  = -1;
@@ -2357,8 +2352,10 @@ ACMD(do_zreset)
     reset_zone(i);
     send_to_char(ch, "Reset zone #%d: %s.\r\n", zone_table[i].number, zone_table[i].name);
     mudlog(NRM, MAX(LVL_GOD, GET_INVIS_LEV(ch)), TRUE, "(GC) %s reset zone %d (%s)", GET_NAME(ch), zone_table[i].number, zone_table[i].name);
-  } else
+  } else if (GET_OLC_ZONE(ch) != NOWHERE)
     send_to_char(ch, "You do not have permission to reset this zone. Try %d.\r\n", GET_OLC_ZONE(ch));
+  else
+    send_to_char(ch, "You do not have permission to reset this zone.\r\n");
 }
 
 /*  General fn for wizcommands of the sort: cmd <player> */
@@ -3209,19 +3206,41 @@ static int perform_set(struct char_data *ch, struct char_data *vict, int mode, c
       SET_OR_REMOVE(PLR_FLAGS(vict), PLR_NOWIZLIST);
       break;
     case 37: /* olc */
-      if (is_abbrev(val_arg, "socials") || is_abbrev(val_arg, "actions") || is_abbrev(val_arg, "aedit"))
-        GET_OLC_ZONE(vict) = AEDIT_PERMISSION;
-      else if (is_abbrev(val_arg, "hedit") || is_abbrev(val_arg, "help"))
-        GET_OLC_ZONE(vict) = HEDIT_PERMISSION;
-      else if (*val_arg == '*' || is_abbrev(val_arg, "all"))
-        GET_OLC_ZONE(vict) = ALL_PERMISSION;
-      else if (is_abbrev(val_arg, "off"))
-        GET_OLC_ZONE(vict) = NOWHERE;
-      else if (!is_number(val_arg))  {
-        send_to_char(ch, "Value must be a zone number, 'aedit', 'hedit', 'off' or 'all'.\r\n");
-        return (0);
-      } else
-        GET_OLC_ZONE(vict) = atoi(val_arg);
+      {
+        /* Any mix of a zone number and grant names, applied in order: a
+         * number sets the zone, a grant name adds that grant, 'off' clears
+         * everything.  "set x olc 30 hedit" gives zone 30 plus hedit. */
+        char word[MAX_INPUT_LENGTH], olcbuf[MAX_INPUT_LENGTH];
+        char *rest = one_argument(val_arg, word);
+        zone_vnum zone = GET_OLC_ZONE(vict);
+        int grants = GET_OLC_GRANTS(vict);
+
+        if (!*word) {
+          send_to_char(ch, "Value must be a zone number, 'aedit', 'hedit', 'all' or 'off'.\r\n");
+          return (0);
+        }
+        for (; *word; rest = one_argument(rest, word)) {
+          if (is_abbrev(word, "off")) {
+            zone = NOWHERE;
+            grants = 0;
+          } else if (is_abbrev(word, "socials") || is_abbrev(word, "actions") || is_abbrev(word, "aedit"))
+            grants |= AEDIT_PERMISSION;
+          else if (is_abbrev(word, "hedit") || is_abbrev(word, "help"))
+            grants |= HEDIT_PERMISSION;
+          else if (*word == '*' || is_abbrev(word, "all"))
+            grants |= ALL_PERMISSION;
+          else if (is_number(word))
+            zone = atoidx(word);
+          else {
+            send_to_char(ch, "Value must be a zone number, 'aedit', 'hedit', 'all' or 'off'.\r\n");
+            return (0);
+          }
+        }
+        GET_OLC_ZONE(vict) = zone;
+        GET_OLC_GRANTS(vict) = grants;
+        send_to_char(ch, "OLC for %s is now: %s.\r\n", GET_NAME(vict),
+                     olc_permission_string(vict, olcbuf, sizeof(olcbuf)));
+      }
       break;
     case 38: /* password */
       if (GET_LEVEL(vict) >= LVL_GRGOD) {
@@ -4925,7 +4944,8 @@ ACMD(do_zlock)
   }
 
   /* Check the builder list */
-  if (GET_LEVEL(ch) < LVL_GRGOD && !is_name(GET_NAME(ch), zone_table[zn].builders) && GET_OLC_ZONE(ch) != znvnum) {
+  if (GET_LEVEL(ch) < LVL_GRGOD && !OLC_GRANTED(ch, ALL_PERMISSION) &&
+      !is_name(GET_NAME(ch), zone_table[zn].builders) && GET_OLC_ZONE(ch) != znvnum) {
     send_to_char(ch, "You do not have sufficient access to lock that zone!\r\n");
     return;
   }
@@ -5019,7 +5039,8 @@ ACMD(do_zunlock)
   }
 
   /* Check the builder list */
-  if (GET_LEVEL(ch) < LVL_GRGOD && !is_name(GET_NAME(ch), zone_table[zn].builders) && GET_OLC_ZONE(ch) != znvnum) {
+  if (GET_LEVEL(ch) < LVL_GRGOD && !OLC_GRANTED(ch, ALL_PERMISSION) &&
+      !is_name(GET_NAME(ch), zone_table[zn].builders) && GET_OLC_ZONE(ch) != znvnum) {
     send_to_char(ch, "You do not have sufficient access to unlock that zone!\r\n");
     return;
   }

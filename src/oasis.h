@@ -20,9 +20,15 @@
    Ex: #if _OASISOLC >= OASIS_VERSION(2,0,0) */
 #define OASIS_VERSION(x,y,z)	(((x) << 8 | (y) << 4 | (z))
 
-#define AEDIT_PERMISSION  999  /* arbitrary number higher than max zone vnum*/
-#define HEDIT_PERMISSION  888  /* arbitrary number higher then max zone vnum*/
-#define ALL_PERMISSION    666  /* arbitrary number higher then max zone vnum*/
+/* OLC grants.  A builder's zone is a zone vnum in GET_OLC_ZONE(); the editors
+ * that are not tied to any zone are granted separately, as these bits in
+ * GET_OLC_GRANTS(), so no zone number has to be reserved to stand for them.
+ * They used to be zone numbers (999, 888, 666) above anything a 16-bit world
+ * could hold; a wider world can hold them, hence the split. */
+#define AEDIT_PERMISSION   (1 << 0)  /* may edit socials */
+#define HEDIT_PERMISSION   (1 << 1)  /* may edit help files */
+#define ALL_PERMISSION     (1 << 2)  /* may edit every zone and use every editor */
+#define NUM_OLC_GRANTS     3         /* number of _PERMISSION bits */
 
 /* Macros, defines, structs and globals for the OLC suite.  You will need
    to adjust these numbers if you ever add more. Note: Most of the NUM_ and
@@ -401,6 +407,10 @@ int  save_config( IDXTYPE nowhere );
 /* Prototypes to keep. */
 void clear_screen(struct descriptor_data *);
 int can_edit_zone(struct char_data *ch, zone_rnum rnum);
+int can_use_editor(struct char_data *ch, int grant);
+char *olc_permission_string(struct char_data *ch, char *buf, size_t len);
+int can_use_editor(struct char_data *ch, int grant);
+char *olc_permission_string(struct char_data *ch, char *buf, size_t len);
 ACMD(do_oasis);
 
 /* public functions from medit.c */

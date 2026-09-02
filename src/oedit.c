@@ -77,7 +77,7 @@ ACMD(do_oasis_oedit)
 
     if (is_number(buf2))
       number = atoi(buf2);
-    else if (GET_OLC_ZONE(ch) > 0) {
+    else if (GET_OLC_ZONE(ch) != NOWHERE) {
       zone_rnum zlok;
 
       if ((zlok = real_zone(GET_OLC_ZONE(ch))) == NOWHERE)

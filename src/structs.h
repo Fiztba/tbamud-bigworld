@@ -986,7 +986,8 @@ struct player_special_data_saved
   ubyte page_length;      /**< Max number of rows of text to send at once */
   ubyte screen_width;     /**< How wide the display page is */
   int spells_to_learn;    /**< Remaining number of practice sessions */
-  int olc_zone;           /**< Current olc permissions */
+  zone_vnum olc_zone;     /**< Zone this builder may edit, or NOWHERE */
+  int olc_grants;         /**< _PERMISSION bits: editors granted outside any zone */
   int questpoints;        /**< Number of quest points earned */
   qst_vnum *completed_quests;   /**< Quests completed              */
   int    num_completed_quests;  /**< Number completed              */

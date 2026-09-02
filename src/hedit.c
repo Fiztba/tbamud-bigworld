@@ -43,7 +43,7 @@ ACMD(do_oasis_hedit)
   if (IS_NPC(ch) || !ch->desc || STATE(ch->desc) != CON_PLAYING)
     return;
 
-  if (!can_edit_zone(ch, HEDIT_PERMISSION)) {
+  if (!can_use_editor(ch, HEDIT_PERMISSION)) {
     send_to_char(ch, "You don't have access to editing help files.\r\n");
     return;
   }
@@ -153,7 +153,7 @@ static void hedit_save_internally(struct descriptor_data *d)
   } else
     help_table[OLC_ZNUM(d)] = *OLC_HELP(d);
 
-  add_to_save_list(HEDIT_PERMISSION, SL_HLP);
+  add_to_save_list(NOWHERE, SL_HLP);
   hedit_save_to_disk(d);
 }
 
@@ -182,7 +182,8 @@ static void hedit_save_to_disk(struct descriptor_data *d)
   fprintf(fp, "$~\n");
   fclose(fp);
 
-  remove_from_save_list(HEDIT_PERMISSION, SL_HLP);
+  if (in_save_list(NOWHERE, SL_HLP))
+    remove_from_save_list(NOWHERE, SL_HLP);
 
   /* Reboot the help files. */
   free_help_table();     

@@ -89,6 +89,14 @@ const char *room_bits[] = {
 /** Room flag descriptions. (ZONE_x)
  * @pre Must be in the same order as the defines in structs.h.
  * Must end array with a single newline. */
+/** The _PERMISSION grant names, in bit order; what set, stat and the player file use. */
+const char *olc_grant_bits[] = {
+  "aedit",
+  "hedit",
+  "all",
+  "\n"
+};
+
 const char *zone_bits[] = {
   "CLOSED",
   "NO_IMMORT",

@@ -47,7 +47,7 @@ ACMD(do_oasis_aedit)
     return;
   }
 
-  if (!can_edit_zone(ch, AEDIT_PERMISSION)) {
+  if (!can_use_editor(ch, AEDIT_PERMISSION)) {
     send_to_char(ch, "You don't have access to editing socials.\r\n");
     return;
   }
@@ -196,7 +196,7 @@ static void aedit_save_internally(struct descriptor_data *d) {
    /* aedit patch -- M. Scott */
    sort_commands();
 
-   add_to_save_list(AEDIT_PERMISSION, SL_ACT);
+   add_to_save_list(NOWHERE, SL_ACT);
    aedit_save_to_disk(d); /* autosave by Rumble */
 }
 
@@ -248,7 +248,8 @@ static void aedit_save_to_disk(struct descriptor_data *d) {
 
    fprintf(fp, "$\n");
    fclose(fp);
-   remove_from_save_list(AEDIT_PERMISSION, SL_ACT);
+   if (in_save_list(NOWHERE, SL_ACT))
+     remove_from_save_list(NOWHERE, SL_ACT);
 }
 
 /* The Main Menu. */
