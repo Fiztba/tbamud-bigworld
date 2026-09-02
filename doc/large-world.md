@@ -30,6 +30,11 @@ the range is the nil sentinel (`NOWHERE`, `NOTHING`, `NOBODY`, `NOFLAG` — all
 the same value).  The stock world uses zones 0–654 and has plenty of room above
 it.
 
+Those are the type's limits.  In practice everything a builder types and
+everything a world file holds passes through an `int` on its way in, so
+2,147,483,647 is the working ceiling for a vnum and 21,474,836 for a zone
+number — still thirty-two thousand times the old range.
+
 Signedness is unchanged: `CIRCLE_UNSIGNED_INDEX` still selects between an
 unsigned index type (the default, sentinel at the top of the range) and a signed
 one (sentinel at -1).  Both branches are 32 bits now.
