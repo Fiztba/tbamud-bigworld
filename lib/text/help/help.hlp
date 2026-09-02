@@ -3984,7 +3984,7 @@ HSEDIT-MENU
 
 -- House OLC Editor for tbaMUD --
 -- House number : [1300]     House zone: [13]
-1) Owner       : 65535 -- <Nobody!>
+1) Owner       : -1 -- <Nobody!>
 2) Atrium      : <Not Set!>
 3) Direction   : north
 4) House Type  : PLAYER_OWNED
@@ -3992,7 +3992,7 @@ HSEDIT-MENU
 6) Payment     : None
 7) Guests      : <None!>
 8) Flags       : NOBITS 
-9) Receptionist: [65535] <Not Set!>
+9) Receptionist: [-1] <Not Set!>
 X) Delete this house
 Q) Quit
 Enter choice : 
@@ -13001,7 +13001,8 @@ Examples:
    zedit new 1 100 199 - Creates zone 1 vnums 100 to 199.
    zedit new 123 12300 12499 - Creates zone 123 vnums 12300 to 12499
 
-Max zone number is 655. Max vnum is 65534. 65535 is reserved for corpses.
+Max zone number is 42949671. Max vnum is 4294967294. A corpse, or anything
+else with no prototype, has vnum -1.
    
 See Also: ZEDIT, ZEDIT-NEW, ZEDIT-DELETE
 #31

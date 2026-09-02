@@ -44,9 +44,19 @@ cost more, but the per-record overhead is the same few bytes.
 ## Compatibility
 
 **World files load unchanged.**  `.wld`, `.mob`, `.obj`, `.zon`, `.shp`, `.trg`
-and `.qst` are text and were always read as signed decimal.  The stock world in
-`lib/` is the tbaMUD one; the only file under `lib/` that differs is
-`text/help/help.hlp`, for the OLC permission change described below.
+and `.qst` are text and were always read as signed decimal.  Where a 16-bit
+build wrote `65535` for "nothing" (an exit's key, a quest's reward or
+prerequisite) the loader still reads it as nothing, under the same
+`ACCEPT_LEGACY_NOWHERE` switch described below.
+
+**A vnum of "nothing" is -1 to scripts now.**  A corpse, or any other object
+with no prototype, used to answer `%obj.vnum%` with 65535, and the stock world
+tested for exactly that in two places.  It answers -1 here, so `%obj.vnum(-1)%`
+and `%obj.vnum% == -1` are the forms to use; a script that still says 65535
+is comparing against a legal vnum.  The stock world in `lib/` is the tbaMUD
+one apart from three files: `world/trg/30.trg` and `world/trg/201.trg`, for
+this, and `text/help/help.hlp`, for the limits and the OLC permission change
+described below.
 
 **Player files and rent files load unchanged.**  These are ASCII.  A build with
 a 16-bit index type wrote the nil sentinel into them as `65535`, so readers here

@@ -169,10 +169,10 @@ void parse_quest(FILE *quest_f, int nr)
   aquest_table[i].type       = t[0];
   aquest_table[i].qm         = (real_mobile(t[1]) == NOBODY) ? NOBODY : t[1];
   aquest_table[i].flags      = asciiflag_conv(f1);
-  aquest_table[i].target     = (t[2] == -1) ? NOTHING : t[2];
-  aquest_table[i].prev_quest = (t[3] == -1) ? NOTHING : t[3];
-  aquest_table[i].next_quest = (t[4] == -1) ? NOTHING : t[4];
-  aquest_table[i].prereq     = (t[5] == -1) ? NOTHING : t[5];
+  aquest_table[i].target     = IS_NIL_VNUM(t[2]) ? NOTHING : t[2];
+  aquest_table[i].prev_quest = IS_NIL_VNUM(t[3]) ? NOTHING : t[3];
+  aquest_table[i].next_quest = IS_NIL_VNUM(t[4]) ? NOTHING : t[4];
+  aquest_table[i].prereq     = IS_NIL_VNUM(t[5]) ? NOTHING : t[5];
   if (!get_line(quest_f, line, sizeof(line)) ||
       (retval = sscanf(line, " %d %d %d %d %d %d %d",
           t, t+1, t+2, t+3, t+4, t + 5, t + 6)) != 7) {
@@ -193,7 +193,7 @@ void parse_quest(FILE *quest_f, int nr)
 
   aquest_table[i].gold_reward = t[0];
   aquest_table[i].exp_reward  = t[1];
-  aquest_table[i].obj_reward  = (t[2] == -1) ? NOTHING : t[2];
+  aquest_table[i].obj_reward  = IS_NIL_VNUM(t[2]) ? NOTHING : t[2];
 
   for (;;) {
     if (!get_line(quest_f, line, sizeof(line))) {
