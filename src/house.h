@@ -37,6 +37,31 @@ struct house_control_rec {
    long spare7;
 };
 
+/* house_control_rec as builds with a 16-bit index type laid it out.  The
+ * house control file is a raw dump of the record, so widening the two vnums
+ * changed the layout of every record behind them.  House_boot() reads a file
+ * written before the widening through this and saves it back in the current
+ * layout. */
+struct house_control_rec_legacy {
+   ush_int vnum;
+   ush_int atrium;
+   sh_int exit_num;
+   time_t built_on;
+   int mode;
+   long owner;
+   int num_of_guests;
+   long guests[MAX_GUESTS];
+   time_t last_payment;
+   long spare0;
+   long spare1;
+   long spare2;
+   long spare3;
+   long spare4;
+   long spare5;
+   long spare6;
+   long spare7;
+};
+
 #define TOROOM(room, dir) (world[room].dir_option[dir] ? \
 			    world[room].dir_option[dir]->to_room : NOWHERE)
 

@@ -60,7 +60,7 @@ typedef char bool;
 typedef char byte;
 
 typedef int room_num;
-typedef sh_int obj_num;
+typedef int obj_num;
 
 
 char buf[MAX_STRING_LENGTH];
@@ -127,7 +127,7 @@ struct zone_data {
 /* ================== Memory Structure for room ======================= */
 struct room_data {
   room_num number;		/* Rooms number (vnum)                */
-  sh_int zone;			/* Room zone (for resetting)          */
+  int zone;			/* Room zone (for resetting)          */
   int sector_type;		/* sector type (move/hide)            */
   char *name;			/* Rooms name 'You are ...'           */
   char *description;		/* Shown when entered                 */
@@ -328,9 +328,10 @@ void discrete_load(FILE * fl)
 	fprintf(stderr, "Format error after room #%d\n", last);
 	exit(1);
       }
-      if (nr >= 99999)
-	return;
-      else
+      if (nr < 0) {
+	fprintf(stderr, "Negative room vnum #%d in world file\n", nr);
+	exit(1);
+      } else
 	parse_room(fl, nr);
     } else {
       fprintf(stderr, "Format error in world file near room #%d\n", nr);

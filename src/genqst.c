@@ -221,7 +221,7 @@ int delete_quest(qst_rnum rnum)
    * sentinel through; delete_object() names it the same way.  qedit hands
    * us real_quest()'s NOTHING when a builder deletes a quest that was
    * never added, and as an initialiser this read indexed
-   * aquest_table[65535] before the check had a chance to reject it. */
+   * aquest_table[NOTHING] before the check had a chance to reject it. */
   qm = QST_MASTER(rnum);
   rznum = real_zone_by_thing(QST_NUM(rnum));
 

@@ -588,7 +588,7 @@ void quest_list(struct char_data *ch, struct char_data *qm, char argument[MAX_IN
        * things.  Deleting a quest leaves every quest that named it as a
        * prerequisite holding a link real_quest() now answers NOTHING for,
        * and QST_NAME() is a bare aquest_table[i], so the read is
-       * aquest_table[65535].name.  quest_stat() guards the same dangling
+       * aquest_table[NOTHING].name.  quest_stat() guards the same dangling
        * link on the immortal side; this is the one a mortal reaches. */
       if ((prev = real_quest(QST_PREV(rnum))) == NOTHING)
         send_to_char(ch, "You have to have completed an unknown quest first.\r\n");
@@ -758,7 +758,7 @@ static void quest_stat(struct char_data *ch, char *argument)
       send_to_char(ch, "Limit : There is no time limit on this quest.\r\n");
     /* A chain link can outlive what it points at: deleting a quest leaves
      * every quest that named it holding a vnum real_quest() answers NOTHING
-     * for, and QST_DESC(NOTHING) reads aquest_table[65535]. */
+     * for, and QST_DESC(NOTHING) reads aquest_table[NOTHING]. */
     send_to_char(ch, "Prior :");
     if (QST_PREV(rnum) == NOTHING)
       send_to_char(ch, " \tyNone.\tn\r\n");

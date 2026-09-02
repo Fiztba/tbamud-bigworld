@@ -47,7 +47,7 @@ zone_rnum real_zone_by_thing(room_vnum vznum)
   return (NOWHERE);
 }
 
-zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, const char **error)
+zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, char *error, size_t errlen)
 {
   FILE *fp;
   struct zone_data *zone;
@@ -55,36 +55,34 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
   zone_rnum rznum;
   char buf[MAX_STRING_LENGTH];
 
+  /* A zone owns a hundred vnums by convention, so the highest zone that can
+   * be addressed is the one whose hundredth vnum still fits. */
+  max_zone = (MAX_VNUM - 99) / 100;
+
 #if CIRCLE_UNSIGNED_INDEX
-  max_zone = 655;
   if (vzone_num == NOWHERE) {
 #else
-  max_zone = 327;
   if (vzone_num < 0) {
 #endif
-    *error = "You can't make negative zones.\r\n";
+    snprintf(error, errlen, "You can't make negative zones.\r\n");
     return NOWHERE;
    } else if (vzone_num > max_zone) {
-#if CIRCLE_UNSIGNED_INDEX
-    *error = "New zone cannot be higher than 655.\r\n";
-#else
-    *error = "New zone cannot be higher than 327.\r\n";
-#endif
+    snprintf(error, errlen, "New zone cannot be higher than %d.\r\n", max_zone);
     return NOWHERE;
   } else if (bottom > top) {
-    *error = "Bottom room cannot be greater than top room.\r\n";
+    snprintf(error, errlen, "Bottom room cannot be greater than top room.\r\n");
     return NOWHERE;
   } else if (bottom <= 0) {
-    *error = "Bottom room cannot be less then 0.\r\n";
+    snprintf(error, errlen, "Bottom room cannot be less than 0.\r\n");
     return NOWHERE;
-  } else if (top >= IDXTYPE_MAX) {
-    *error = "Top greater than IDXTYPE_MAX. (Commonly 65535)\r\n";
+  } else if (top > MAX_VNUM) {
+    snprintf(error, errlen, "Top room cannot be greater than %u.\r\n", (unsigned int)MAX_VNUM);
     return NOWHERE;
   }
 
   for (i = 0; i <= top_of_zone_table; i++)
     if (zone_table[i].number == vzone_num) {
-      *error = "That virtual zone already exists.\r\n";
+      snprintf(error, errlen, "That virtual zone already exists.\r\n");
       return NOWHERE;
      }
 
@@ -92,7 +90,7 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
   snprintf(buf, sizeof(buf), "%s/%d.zon", ZON_PREFIX, vzone_num);
   if (!(fp = fopen(buf, "w"))) {
     mudlog(BRF, LVL_IMPL, TRUE, "SYSERR: OLC: Can't write new zone file.");
-    *error = "Could not write zone file.\r\n";
+    snprintf(error, errlen, "Could not write zone file.\r\n");
     return NOWHERE;
   }
   fprintf(fp, "#%d\nNone~\nNew Zone~\n%d %d 30 2\nS\n$\n", vzone_num, bottom, top);
@@ -102,7 +100,7 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
   snprintf(buf, sizeof(buf), "%s/%d.wld", WLD_PREFIX, vzone_num);
   if (!(fp = fopen(buf, "w"))) {
     mudlog(BRF, LVL_IMPL, TRUE, "SYSERR: OLC: Can't write new world file.");
-    *error = "Could not write world file.\r\n";
+    snprintf(error, errlen, "Could not write world file.\r\n");
     return NOWHERE;
   }
   fprintf(fp, "#%d\nThe Beginning~\nNot much here.\n~\n%d 0 0\nS\n$\n", bottom, vzone_num);
@@ -112,7 +110,7 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
   snprintf(buf, sizeof(buf), "%s/%d.mob", MOB_PREFIX, vzone_num);
   if (!(fp = fopen(buf, "w"))) {
     mudlog(BRF, LVL_IMPL, TRUE, "SYSERR: OLC: Can't write new mob file.");
-    *error = "Could not write mobile file.\r\n";
+    snprintf(error, errlen, "Could not write mobile file.\r\n");
     return NOWHERE;
   }
   fprintf(fp, "$\n");
@@ -122,7 +120,7 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
   snprintf(buf, sizeof(buf), "%s/%d.obj", OBJ_PREFIX, vzone_num);
   if (!(fp = fopen(buf, "w"))) {
     mudlog(BRF, LVL_IMPL, TRUE, "SYSERR: OLC: Can't write new obj file.");
-    *error = "Could not write object file.\r\n";
+    snprintf(error, errlen, "Could not write object file.\r\n");
     return NOWHERE;
   }
   fprintf(fp, "$\n");
@@ -132,7 +130,7 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
   snprintf(buf, sizeof(buf), "%s/%d.shp", SHP_PREFIX, vzone_num);
   if (!(fp = fopen(buf, "w"))) {
     mudlog(BRF, LVL_IMPL, TRUE, "SYSERR: OLC: Can't write new shop file.");
-    *error = "Could not write shop file.\r\n";
+    snprintf(error, errlen, "Could not write shop file.\r\n");
     return NOWHERE;
   }
   fprintf(fp, "$~\n");
@@ -142,7 +140,7 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
   snprintf(buf, sizeof(buf), "%s/%d.qst", QST_PREFIX, vzone_num);
   if (!(fp = fopen(buf, "w"))) {
     mudlog(BRF, LVL_IMPL, TRUE, "SYSERR: OLC: Can't write new quest file");
-    *error = "Could not write quest file.\r\n";
+    snprintf(error, errlen, "Could not write quest file.\r\n");
     return NOWHERE;
   }
   fprintf(fp, "$~\n");
@@ -152,7 +150,7 @@ zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, 
   snprintf(buf, sizeof(buf), "%s/%d.trg", TRG_PREFIX, vzone_num);
   if (!(fp = fopen(buf, "w"))) {
     mudlog(BRF, LVL_IMPL, TRUE, "SYSERR: OLC: Can't write new trigger file");
-    *error = "Could not write trigger file.\r\n";
+    snprintf(error, errlen, "Could not write trigger file.\r\n");
     return NOWHERE;
   }
   fprintf(fp, "$~\n");

@@ -12,7 +12,7 @@
 #ifndef _GENZON_H_
 #define _GENZON_H_
 
-zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, const char **error);
+zone_rnum create_new_zone(zone_vnum vzone_num, room_vnum bottom, room_vnum top, char *error, size_t errlen);
 void remove_room_zone_commands(zone_rnum zone, room_rnum room_num);
 int save_zone(zone_rnum zone_num);
 int count_commands(struct reset_com *list);

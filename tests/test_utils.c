@@ -277,8 +277,19 @@ void test_atoidx_negative_returns_nowhere(void)
 
 void test_atoidx_overflow_returns_nowhere(void)
 {
-    /* IDXTYPE_MAX is 65535 on this build; a larger value overflows */
-    TEST_ASSERT_EQUAL_INT((int)NOWHERE, (int)atoidx("99999999"));
+    /* One past the highest legal vnum, whatever width the index type is
+     * built at.  On an unsigned build that number is the nil sentinel
+     * itself, which must not come back as a vnum. */
+    char too_big[32];
+    snprintf(too_big, sizeof(too_big), "%llu",
+             (unsigned long long)MAX_VNUM + 1);
+    TEST_ASSERT_EQUAL_INT((int)NOWHERE, (int)atoidx(too_big));
+}
+
+void test_atoidx_accepts_vnum_above_short_range(void)
+{
+    /* A vnum is no longer confined to what an unsigned short could hold. */
+    TEST_ASSERT_EQUAL_INT(99999999, (int)atoidx("99999999"));
 }
 
 /* =========================================================
@@ -457,6 +468,7 @@ int main(void)
     RUN_TEST(test_atoidx_zero);
     RUN_TEST(test_atoidx_negative_returns_nowhere);
     RUN_TEST(test_atoidx_overflow_returns_nowhere);
+    RUN_TEST(test_atoidx_accepts_vnum_above_short_range);
 
     /* right_trim_whitespace */
     RUN_TEST(test_right_trim_whitespace_trailing_spaces);

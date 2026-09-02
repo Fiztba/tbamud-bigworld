@@ -23,27 +23,54 @@
 /* preamble */
 /** As of bpl20, it should be safe to use unsigned data types for the various
  * virtual and real number data types.  There really isn't a reason to use
- * signed anymore so use the unsigned types and get 65,535 objects instead of
- * 32,768. NOTE: This will likely be unconditionally unsigned later.
+ * signed anymore so use the unsigned types and get 4,294,967,294 objects
+ * instead of 2,147,483,647.  NOTE: This will likely be unconditionally
+ * unsigned later.
  * 0 = use signed indexes; 1 = use unsigned indexes */
 #define CIRCLE_UNSIGNED_INDEX	1
 
 #if CIRCLE_UNSIGNED_INDEX
-# define IDXTYPE	ush_int          /**< Index types are unsigned short ints */
-# define IDXTYPE_MAX USHRT_MAX     /**< Used for compatibility checks. */
+# define IDXTYPE	unsigned int     /**< Index types are unsigned ints */
+# define IDXTYPE_MAX UINT_MAX      /**< Used for compatibility checks. */
 # define IDXTYPE_MIN 0             /**< Used for compatibility checks. */
-# define NOWHERE	((IDXTYPE)~0)    /**< Sets to ush_int_MAX, or 65,535 */
-# define NOTHING	((IDXTYPE)~0)    /**< Sets to ush_int_MAX, or 65,535 */
-# define NOBODY		((IDXTYPE)~0)    /**< Sets to ush_int_MAX, or 65,535 */
-# define NOFLAG   ((IDXTYPE)~0)    /**< Sets to ush_int_MAX, or 65,535 */
+# define NOWHERE	((IDXTYPE)~0)    /**< Sets to UINT_MAX, or 4,294,967,295 */
+# define NOTHING	((IDXTYPE)~0)    /**< Sets to UINT_MAX, or 4,294,967,295 */
+# define NOBODY		((IDXTYPE)~0)    /**< Sets to UINT_MAX, or 4,294,967,295 */
+# define NOFLAG   ((IDXTYPE)~0)    /**< Sets to UINT_MAX, or 4,294,967,295 */
+/** Highest vnum a world file or OLC will accept.  The top of the range is
+ * reserved for the nil sentinel, so every legal vnum stays distinct from it. */
+# define MAX_VNUM (IDXTYPE_MAX - 1)
 #else
-# define IDXTYPE	sh_int           /**< Index types are unsigned short ints */
-# define IDXTYPE_MAX SHRT_MAX      /**< Used for compatibility checks. */
-# define IDXTYPE_MIN SHRT_MIN      /**< Used for compatibility checks. */
+# define IDXTYPE	int              /**< Index types are signed ints */
+# define IDXTYPE_MAX INT_MAX       /**< Used for compatibility checks. */
+# define IDXTYPE_MIN INT_MIN       /**< Used for compatibility checks. */
 # define NOWHERE	((IDXTYPE)-1)    /**< nil reference for rooms */
 # define NOTHING	((IDXTYPE)-1)    /**< nil reference for objects */
 # define NOBODY		((IDXTYPE)-1)	   /**< nil reference for mobiles  */
 # define NOFLAG   ((IDXTYPE)-1)    /**< nil reference for flags   */
+/** Highest vnum a world file or OLC will accept.  The nil sentinel is
+ * negative here, so the whole non-negative range is available. */
+# define MAX_VNUM IDXTYPE_MAX
+#endif
+
+/** Vnum written to disk for "no such thing" by builds whose index type was an
+ * unsigned short.  Readers accept it alongside -1 so that worlds, player files
+ * and rent files saved before the widening still load; writers emit -1. */
+#define LEGACY_NOWHERE	65535
+
+/** Whether readers still honour LEGACY_NOWHERE.  Leave this on to load a world
+ * or player base that was saved before the widening.  Turn it off in a world
+ * that never was, and vnum 65535 becomes an ordinary vnum again.
+ * 0 = 65535 is just a vnum; 1 = 65535 also reads as "no such thing" */
+#define ACCEPT_LEGACY_NOWHERE	1
+
+/** True for the numbers a data file may use to mean "no such thing".  Files
+ * are read as signed decimal, so the nil sentinel arrives as -1 whatever width
+ * the index type has. */
+#if ACCEPT_LEGACY_NOWHERE
+# define IS_NIL_VNUM(num) ((num) == -1 || (num) == LEGACY_NOWHERE)
+#else
+# define IS_NIL_VNUM(num) ((num) == -1)
 #endif
 
 /** Function macro for the mob, obj and room special functions */
@@ -737,7 +764,10 @@ struct obj_data
  * and already have a player base and don't want to do a player wipe. */
 struct obj_file_elem
 {
-  obj_vnum item_number; /**< The prototype, non-unique info for this object. */
+  /** The prototype, non-unique info for this object.  Pinned to the width the
+   * binary files were written at, so that widening the index type does not
+   * shift every field behind it. */
+  ush_int item_number;
 
 #if USE_AUTOEQ
   sh_int location; /**< If re-equipping objects on load, wear object here */

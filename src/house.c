@@ -24,6 +24,11 @@
 static struct house_control_rec house_control[MAX_HOUSES];
 static int num_of_houses = 0;
 
+/* First line of a house control file written since the index type was
+ * widened.  A file that does not start with it was written by a 16-bit build
+ * and holds house_control_rec_legacy records. */
+static const char HCONTROL_MAGIC[] = "tbaMUD hcontrol 2\n";
+
 /* local functions */
 static int House_get_filename(room_vnum vnum, char *filename, size_t maxlen);
 static int House_load(room_vnum vnum);
@@ -31,6 +36,7 @@ static void House_restore_weight(struct obj_data *obj);
 static void House_delete_file(room_vnum vnum);
 static int find_house(room_vnum vnum);
 static void House_save_control(void);
+static void House_convert_control_rec(const struct house_control_rec_legacy *from, struct house_control_rec *to);
 static void hcontrol_build_house(struct char_data *ch, char *arg);
 static void hcontrol_destroy_house(struct char_data *ch, char *arg);
 static void hcontrol_pay_house(struct char_data *ch, char *arg);
@@ -246,7 +252,8 @@ static void House_save_control(void)
     return;
   }
   /* write all the house control recs in one fell swoop.  Pretty nifty, eh? */
-  if (fwrite(house_control, sizeof(struct house_control_rec), num_of_houses, fl) != (size_t)num_of_houses) {
+  if (fwrite(HCONTROL_MAGIC, sizeof(HCONTROL_MAGIC) - 1, 1, fl) != 1 ||
+      fwrite(house_control, sizeof(struct house_control_rec), num_of_houses, fl) != (size_t)num_of_houses) {
     perror("SYSERR: Unable to save house control file.");
     return;	  
   }
@@ -254,13 +261,34 @@ static void House_save_control(void)
   fclose(fl);
 }
 
+/* Field-by-field copy of a record in the pre-widening layout. */
+static void House_convert_control_rec(const struct house_control_rec_legacy *from, struct house_control_rec *to)
+{
+  int i;
+
+  memset(to, 0, sizeof(*to));
+  to->vnum = from->vnum;
+  to->atrium = from->atrium;
+  to->exit_num = from->exit_num;
+  to->built_on = from->built_on;
+  to->mode = from->mode;
+  to->owner = from->owner;
+  to->num_of_guests = from->num_of_guests;
+  for (i = 0; i < MAX_GUESTS; i++)
+    to->guests[i] = from->guests[i];
+  to->last_payment = from->last_payment;
+}
+
 /* Call from boot_db - will load control recs, load objs, set atrium bits. 
  * Should do sanity checks on vnums & remove invalid records. */
 void House_boot(void)
 {
   struct house_control_rec temp_house;
+  struct house_control_rec_legacy legacy_house;
   room_rnum real_house, real_atrium;
   FILE *fl;
+  char magic[sizeof(HCONTROL_MAGIC) - 1];
+  bool legacy;
 
   memset((char *)house_control,0,sizeof(struct house_control_rec)*MAX_HOUSES);
 
@@ -271,8 +299,21 @@ void House_boot(void)
       perror("SYSERR: " HCONTROL_FILE);
     return;
   }
+  /* A file without the magic line predates the widening; read it in the
+   * layout it was written in.  The save at the end rewrites it. */
+  legacy = (fread(magic, sizeof(magic), 1, fl) != 1 ||
+            memcmp(magic, HCONTROL_MAGIC, sizeof(magic)) != 0);
+  if (legacy) {
+    log("   Converting house control file from the 16-bit record layout.");
+    rewind(fl);
+  }
+
   while (!feof(fl) && num_of_houses < MAX_HOUSES) {
-    if (fread(&temp_house, sizeof(struct house_control_rec), 1, fl) != 1)
+    if (legacy) {
+      if (fread(&legacy_house, sizeof(legacy_house), 1, fl) != 1)
+        break;
+      House_convert_control_rec(&legacy_house, &temp_house);
+    } else if (fread(&temp_house, sizeof(struct house_control_rec), 1, fl) != 1)
       break;
 
     if (feof(fl))

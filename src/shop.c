@@ -1183,6 +1183,7 @@ void boot_the_shops(FILE *shop_f, char *filename, int rec_count)
 {
   char *buf, buf2[256];
   int temp, count, new_format = FALSE;
+  int keeper_vnum;
   struct shop_buy_data list[MAX_SHOP_OBJ + 1];
   int done = FALSE;
 
@@ -1222,9 +1223,9 @@ void boot_the_shops(FILE *shop_f, char *filename, int rec_count)
       shop_index[top_shop].message_sell = read_shop_message(6, SHOP_NUM(top_shop), shop_f, buf2);
       read_line(shop_f, "%d", &SHOP_BROKE_TEMPER(top_shop));
       read_line(shop_f, "%ld", &SHOP_BITVECTOR(top_shop));
-      read_line(shop_f, "%hd", &SHOP_KEEPER(top_shop));
+      read_line(shop_f, "%d", &keeper_vnum);
 
-      SHOP_KEEPER(top_shop) = real_mobile(SHOP_KEEPER(top_shop));
+      SHOP_KEEPER(top_shop) = real_mobile(keeper_vnum);
       read_line(shop_f, "%d", &SHOP_TRADE_WITH(top_shop));
 
       temp = read_list(shop_f, list, new_format, 1, LIST_ROOM);

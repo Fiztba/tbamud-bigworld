@@ -79,7 +79,7 @@ struct player_special_data_saved_plrtoascii {
    int	wimp_level;		/* Below this # of hit points, flee!	*/
    byte freeze_level;		/* Level of god who froze char, if any	*/
    sh_int invis_level;		/* level of invisibility		*/
-   room_vnum load_room;		/* Which room to place char in		*/
+   ush_int load_room;		/* Which room to place char in		*/
    long /*bitvector_t*/	pref;	/* preference flags for PC's.		*/
    ubyte bad_pws;		/* number of bad password attemps	*/
    sbyte conditions[3];         /* Drunk, full, thirsty			*/
@@ -261,7 +261,12 @@ void convert(char *filename)
       fprintf(outfile, "Frez: %d\n", (int)psds->freeze_level);
     if (psds->invis_level != PFDEF_INVISLEV)
       fprintf(outfile, "Invs: %d\n", (int)psds->invis_level);
-    if (psds->load_room != PFDEF_LOADROOM)
+    /* The binary file spells "no load room" as the unsigned short nowhere.
+     * Write it as the ascii reader's nil so it does not arrive as a real
+     * room in a world where 65535 is an ordinary vnum. */
+    if (psds->load_room == LEGACY_NOWHERE)
+      fprintf(outfile, "Room: -1\n");
+    else if (psds->load_room != PFDEF_LOADROOM)
       fprintf(outfile, "Room: %d\n", (int)psds->load_room);
     if (psds->pref != PFDEF_PREFFLAGS) {
       sprintascii(bits, psds->pref);

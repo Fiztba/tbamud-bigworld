@@ -255,10 +255,10 @@ static void zedit_setup(struct descriptor_data *d, int room_num)
 static void zedit_new_zone(struct char_data *ch, zone_vnum vzone_num, room_vnum bottom, room_vnum top)
 {
   int result;
-  const char *error;
+  char error[MAX_INPUT_LENGTH];
   struct descriptor_data *dsc;
 
-  if ((result = create_new_zone(vzone_num, bottom, top, &error)) == NOWHERE) {
+  if ((result = create_new_zone(vzone_num, bottom, top, error, sizeof(error))) == NOWHERE) {
     write_to_output(ch->desc, "%s", error);
     return;
   }

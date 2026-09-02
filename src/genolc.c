@@ -557,13 +557,13 @@ ACMD(do_export_zone)
   }
 
   if (target >= 0) {
-    long highest = (long)target * 100 +
-                   ((long)zone_table[zrnum].top - genolc_zone_bottom(zrnum));
+    long long highest = (long long)target * 100 +
+                   ((long long)zone_table[zrnum].top - genolc_zone_bottom(zrnum));
 
-    if (highest >= (long)IDXTYPE_MAX) {
-      send_to_char(ch, "Zone %d would put this zone's highest vnum at %ld, "
-                       "and no vnum above %ld can be stored.\r\n",
-                   target, highest, (long)IDXTYPE_MAX - 1);
+    if (highest > (long long)MAX_VNUM) {
+      send_to_char(ch, "Zone %d would put this zone's highest vnum at %lld, "
+                       "and no vnum above %lld can be stored.\r\n",
+                   target, highest, (long long)MAX_VNUM);
       return;
     }
   }

@@ -88,7 +88,7 @@ int objsave_save_obj_record(struct obj_data *obj, FILE *fp, int locate)
 #define TEST_OBJA(field, len) (memcmp(obj->obj_flags.field, temp->obj_flags.field, \
                                (len) * sizeof(obj->obj_flags.field[0])) != 0)
 
-  fprintf(fp, "#%d\n", GET_OBJ_VNUM(obj));
+  fprintf(fp, "#%d\n", GET_OBJ_VNUM(obj) == NOTHING ? -1 : (int)GET_OBJ_VNUM(obj));
   if (locate)
     fprintf(fp, "Loc : %d\n", locate);
   if (GET_OBJ_VAL(obj, 0) != GET_OBJ_VAL(temp, 0) ||
@@ -1165,6 +1165,7 @@ obj_save_data *objsave_parse_objects(FILE *fl)
   obj_save_data *head, *current, *tempsave;
   char line[READ_SIZE];
   int t[4],i, nr;
+  bool unique = FALSE;
   struct obj_data *temp;
 
   CREATE(current, obj_save_data, 1);
@@ -1209,11 +1210,12 @@ obj_save_data *objsave_parse_objects(FILE *fl)
     if (*line == '#') {
       /* check for false alarm. */
       if (sscanf(line, "#%d", &nr) == 1) {
-        /* If we attempt to load an object with a legal VNUM 0-65534, that
-         * does not exist, skip it. If the object has a VNUM of NOTHING or
-         * 65535, then we assume it doesn't exist on purpose. (Custom Item,
-         * Coins, Corpse, etc...) */
-        if (real_object(nr) == NOTHING && nr != NOTHING) {
+        /* An object with a legal vnum that no longer exists is skipped.  One
+         * whose vnum is the nil sentinel does not exist on purpose (Custom
+         * Item, Coins, Corpse, etc...) and is rebuilt from the record that
+         * follows. */
+        unique = IS_NIL_VNUM(nr);
+        if (!unique && real_object(nr) == NOTHING) {
             log("SYSERR: Prevented loading of non-existant item #%d.", nr);
             continue;
           }
@@ -1230,7 +1232,7 @@ obj_save_data *objsave_parse_objects(FILE *fl)
         continue;
         
       /* we have the number, check it, load obj. */
-      if (nr == NOTHING) {   /* then it is unique */
+      if (unique) {
         temp = create_obj();
         temp->item_number=NOTHING;
       } else if (nr < 0) {

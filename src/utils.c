@@ -1288,7 +1288,7 @@ IDXTYPE atoidx( const char *str_to_conv )
 
   result = strtol(str_to_conv, NULL, 10);
 
-  if ( errno || (result > IDXTYPE_MAX) || (result < 0) )
+  if ( errno || (result > MAX_VNUM) || (result < 0) )
     return NOWHERE; /* All of the NO* settings should be the same */
   else
     return (IDXTYPE) result;

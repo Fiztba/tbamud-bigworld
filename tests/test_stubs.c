@@ -64,9 +64,9 @@ time_t                     motdmod          = 0;
 time_t                     newsmod          = 0;
 
 /* interpreter needs some start-room vnum stubs */
-ush_int r_mortal_start_room = 0;
-ush_int r_immort_start_room = 0;
-ush_int r_frozen_start_room = 0;
+room_rnum r_mortal_start_room = 0;
+room_rnum r_immort_start_room = 0;
+room_rnum r_frozen_start_room = 0;
 
 /* fight.c */
 struct char_data          *combat_list      = NULL;

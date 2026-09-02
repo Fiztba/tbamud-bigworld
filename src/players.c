@@ -457,7 +457,8 @@ int load_char(const char *name, struct char_data *ch)
         break;
 
       case 'R':
-	     if (!strcmp(tag, "Room"))	GET_LOADROOM(ch)	= atoi(line);
+	     if (!strcmp(tag, "Room"))	{ int rvn = atoi(line);
+		GET_LOADROOM(ch) = IS_NIL_VNUM(rvn) ? NOWHERE : rvn; }
 	break;
 
       case 'S':

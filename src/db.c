@@ -1158,9 +1158,14 @@ void discrete_load(FILE *fl, int mode, char *filename)
 	log("SYSERR: Format error after %s #%d", modes[mode], last);
 	exit(1);
       }
-      if (nr >= 99999)
-	return;
-      else
+      /* Vnums index the world tables, so they may not be negative.  The
+       * parse above accepts anything an int holds, which is well inside
+       * MAX_VNUM; a file that ends on a record rather than on '$' is caught
+       * by the premature-end-of-file check at the top of the loop. */
+      if (nr < 0) {
+	log("SYSERR: Negative %s vnum #%d in %s.", modes[mode], nr, filename);
+	exit(1);
+      } else
 	switch (mode) {
 	case DB_BOOT_WLD:
 	  parse_room(fl, nr);
@@ -1471,8 +1476,8 @@ void setup_dir(FILE *fl, int room, int dir)
   else
     world[room].dir_option[dir]->exit_info = 0;
 
-  world[room].dir_option[dir]->key = ((t[1] == -1 || t[1] == 65535) ? NOTHING : t[1]);
-  world[room].dir_option[dir]->to_room = ((t[2] == -1  || t[2] == 0) ? NOWHERE : t[2]);
+  world[room].dir_option[dir]->key = (IS_NIL_VNUM(t[1]) ? NOTHING : t[1]);
+  world[room].dir_option[dir]->to_room = ((IS_NIL_VNUM(t[2]) || t[2] == 0) ? NOWHERE : t[2]);
 }
 
 /* make sure the start rooms exist & resolve their vnums to rnums */
@@ -2168,6 +2173,7 @@ static void load_zones(FILE *fl, char *zonename)
 {
   static zone_rnum zone = 0;
   int i, cmd_no, num_of_cmds = 0, line_num = 0, tmp, error;
+  int znum, zbot, ztop;
   char *ptr, buf[READ_SIZE], zname[READ_SIZE], buf2[MAX_STRING_LENGTH];
   int zone_fix = FALSE;
   char t1[ZCMD_STR_FIELD + 1], t2[ZCMD_STR_FIELD + 1];
@@ -2197,10 +2203,11 @@ static void load_zones(FILE *fl, char *zonename)
 
   line_num += get_line(fl, buf, sizeof(buf));
 
-  if (sscanf(buf, "#%hd", &Z.number) != 1) {
+  if (sscanf(buf, "#%d", &znum) != 1) {
     log("SYSERR: Format error in %s, line %d", zname, line_num);
     exit(1);
   }
+  Z.number = znum;
   snprintf(buf2, sizeof(buf2), "beginning of zone #%d", Z.number);
 
   line_num += get_line(fl, buf, sizeof(buf));
@@ -2220,15 +2227,15 @@ static void load_zones(FILE *fl, char *zonename)
 
   line_num += get_line(fl, buf, sizeof(buf));
   /* Look for 10 items first (new tbaMUD), if not found, try 4 (old tbaMUD) */
-  if  (sscanf(buf, " %hd %hd %d %d %s %s %s %s %d %d", &Z.bot, &Z.top, &Z.lifespan,
+  if  (sscanf(buf, " %d %d %d %d %s %s %s %s %d %d", &zbot, &ztop, &Z.lifespan,
       &Z.reset_mode, zbuf1, zbuf2, zbuf3, zbuf4, &Z.min_level, &Z.max_level) != 10)
   {
-    if (sscanf(buf, " %hd %hd %d %d ", &Z.bot, &Z.top, &Z.lifespan, &Z.reset_mode) != 4) {
+    if (sscanf(buf, " %d %d %d %d ", &zbot, &ztop, &Z.lifespan, &Z.reset_mode) != 4) {
       /* This may be due to the fact that the zone has no builder.  So, we just
        * attempt to fix this by copying the previous 2 last reads into this
        * variable and the last one. */
       log("SYSERR: Format error in numeric constant line of %s, attempting to fix.", zname);
-      if (sscanf(Z.name, " %hd %hd %d %d ", &Z.bot, &Z.top, &Z.lifespan, &Z.reset_mode) != 4) {
+      if (sscanf(Z.name, " %d %d %d %d ", &zbot, &ztop, &Z.lifespan, &Z.reset_mode) != 4) {
         log("SYSERR: Could not fix previous error, aborting game.");
         exit(1);
       } else {
@@ -2251,6 +2258,9 @@ static void load_zones(FILE *fl, char *zonename)
     Z.zone_flags[2] = asciiflag_conv(zbuf3);
     Z.zone_flags[3] = asciiflag_conv(zbuf4);
   }
+  Z.bot = zbot;
+  Z.top = ztop;
+
   if (Z.bot > Z.top) {
     log("SYSERR: Zone %d bottom (%d) > top (%d).", Z.number, Z.bot, Z.top);
     exit(1);
@@ -3599,7 +3609,7 @@ void clear_object(struct obj_data *obj)
 
   obj->item_number = NOTHING;
   IN_ROOM(obj) = NOWHERE;
-  obj->worn_on = NOWHERE;
+  obj->worn_on = -1;
 }
 
 /* Called during character creation after picking character class (and then
